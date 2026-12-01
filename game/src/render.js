@@ -47,6 +47,7 @@ export class Renderer {
     ctx.restore();
 
     this.drawNight(game, camX, camY);
+    this.drawHoundEyes(game, camX, camY);
     if (game.weather === 'rain' && game.screen !== SCREEN_TITLE) this.drawRain(game);
     this.drawFloaters(game, camX, camY);
     if (game.screen === SCREEN_TITLE) this.drawTitle(game);
@@ -119,6 +120,38 @@ export class Renderer {
       drawHound(ctx, hound, game.elapsed);
       ctx.restore();
     }
+  }
+
+  // Eyes in the dark: the night overlay dims everything outside the firelight,
+  // so repaint just the hounds' eyes (and their glow) on top of it. Amber eyes
+  // pacing the rim are the first thing you should see — and the last thing
+  // you want to.
+  drawHoundEyes(game, camX, camY) {
+    const dark = darkness(game.clock);
+    if (dark <= 0.01) return;
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.translate(-camX, -camY);
+    for (const hound of game.hounds) {
+      if (hound.dead) continue;
+      ctx.save();
+      ctx.translate(hound.x, hound.y);
+      ctx.rotate(hound.facing);
+      ctx.scale(1.3, 1.3);
+      ctx.globalAlpha = 0.55 + 0.45 * dark;
+      ctx.fillStyle = 'rgba(255,176,58,0.5)';
+      ctx.beginPath();
+      ctx.arc(19, -2.6, 5.6, 0, Math.PI * 2);
+      ctx.arc(19, 2.6, 5.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = PALETTE.houndEye;
+      ctx.beginPath();
+      ctx.arc(19, -2.6, 2.2, 0, Math.PI * 2);
+      ctx.arc(19, 2.6, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+    ctx.restore();
   }
 
   drawPlayer(game) {
@@ -801,9 +834,9 @@ function drawHound(ctx, hound, t) {
   ctx.save();
   ctx.translate(hound.x, hound.y);
   ctx.rotate(hound.facing);
-  ctx.scale(1.12, 1.12);
+  ctx.scale(1.3, 1.3);
   const hurt = t - hound.hurtAt < 0.2;
-  const body = hurt ? '#6a4a66' : '#443e5c';
+  const body = hurt ? '#7a5a76' : '#5b5480';
   const legSwing = hound.dead ? 0 : Math.sin(hound.walkCycle) * 4;
   ctx.strokeStyle = body;
   ctx.lineWidth = 3.4;
@@ -852,22 +885,28 @@ function drawHound(ctx, hound, t) {
   ctx.closePath();
   ctx.fill();
   // A moonlit rim along the back, so the silhouette reads against the dark.
-  ctx.strokeStyle = 'rgba(150,165,210,0.5)';
-  ctx.lineWidth = 1.6;
+  ctx.strokeStyle = 'rgba(150,165,210,0.8)';
+  ctx.lineWidth = 2.2;
   ctx.beginPath();
   ctx.ellipse(0, -1, 15, 7.5, 0, Math.PI * 1.15, Math.PI * 1.85);
   ctx.stroke();
+  // A warm rim on the snout side — firelight catching the head as it paces.
+  ctx.strokeStyle = 'rgba(246,179,82,0.55)';
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.ellipse(16, 0, 7.6, 5.6, 0, -Math.PI * 0.45, Math.PI * 0.45);
+  ctx.stroke();
   // Glowing eyes — the thing you see first in the dark.
   if (!hound.dead) {
-    ctx.fillStyle = 'rgba(255,176,58,0.3)';
+    ctx.fillStyle = 'rgba(255,176,58,0.45)';
     ctx.beginPath();
-    ctx.arc(19, -2.6, 4.2, 0, Math.PI * 2);
-    ctx.arc(19, 2.6, 4.2, 0, Math.PI * 2);
+    ctx.arc(19, -2.6, 5.2, 0, Math.PI * 2);
+    ctx.arc(19, 2.6, 5.2, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = PALETTE.houndEye;
     ctx.beginPath();
-    ctx.arc(19, -2.6, 1.9, 0, Math.PI * 2);
-    ctx.arc(19, 2.6, 1.9, 0, Math.PI * 2);
+    ctx.arc(19, -2.6, 2.2, 0, Math.PI * 2);
+    ctx.arc(19, 2.6, 2.2, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
